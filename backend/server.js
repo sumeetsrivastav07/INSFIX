@@ -1,5 +1,9 @@
+import dns from "node:dns";
+
+dns.setServers(["8.8.8.8", "8.8.4.4"]);
 import express from "express";
 import "dotenv/config";
+import connectDB from "./config/db.js";
 
 const app = express();
 
@@ -24,7 +28,7 @@ app.get("/api/health", (req, res) => {
     });
 });
 
-// 404 - Route Not Found
+// 404 Handler
 app.use((req, res) => {
     res.status(404).json({
         success: false,
@@ -32,6 +36,13 @@ app.use((req, res) => {
     });
 });
 
-app.listen(PORT, () => {
-    console.log(`INSFIX backend running on port ${PORT}`);
-});
+// Connect Database, then Start Server
+const startServer = async () => {
+    await connectDB();
+
+    app.listen(PORT, () => {
+        console.log(`INSFIX backend running on port ${PORT}`);
+    });
+};
+
+startServer();
