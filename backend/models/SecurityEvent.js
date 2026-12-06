@@ -130,6 +130,45 @@ const securityEventSchema = new mongoose.Schema(
                 ]
             }
         },
+        networkDetails: {
+            direction: {
+                type: String,
+                enum: ["INBOUND", "OUTBOUND", "INTERNAL"]
+            },
+
+            destination: {
+                ipAddress: {
+                    type: String,
+                    trim: true
+                },
+
+                hostname: {
+                    type: String,
+                    trim: true
+                },
+
+                port: {
+                    type: Number,
+                    min: 1,
+                    max: 65535
+                }
+            },
+
+            protocol: {
+                type: String,
+                enum: ["HTTP", "HTTPS", "TCP", "UDP", "DNS", "OTHER"]
+            },
+
+            connectionStatus: {
+                type: String,
+                enum: ["ESTABLISHED", "FAILED", "CLOSED", "BLOCKED"]
+            },
+
+            durationMs: {
+                type: Number,
+                min: 0
+            }
+        },
 
         bytesTransferred: {
             type: Number,
