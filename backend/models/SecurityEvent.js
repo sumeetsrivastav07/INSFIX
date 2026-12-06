@@ -95,6 +95,41 @@ const securityEventSchema = new mongoose.Schema(
             type: String,
             trim: true
         },
+        resourceDetails: {
+            resourceType: {
+                type: String,
+                enum: [
+                    "FILE",
+                    "DOCUMENT",
+                    "DATABASE",
+                    "API_ENDPOINT",
+                    "FOLDER",
+                    "OTHER"
+                ]
+            },
+
+            sensitivity: {
+                type: String,
+                enum: [
+                    "PUBLIC",
+                    "INTERNAL",
+                    "CONFIDENTIAL",
+                    "RESTRICTED"
+                ],
+                default: "INTERNAL"
+            },
+
+            accessMode: {
+                type: String,
+                enum: [
+                    "READ",
+                    "WRITE",
+                    "DOWNLOAD",
+                    "UPLOAD",
+                    "DELETE"
+                ]
+            }
+        },
 
         bytesTransferred: {
             type: Number,
