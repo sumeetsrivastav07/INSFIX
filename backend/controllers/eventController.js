@@ -20,7 +20,7 @@ export const createSecurityEvent = async (req, res) => {
             metadata
         } = req.body;
 
-        // Validate mandatory fields
+        // 1. Basic validation
         if (!eventType || !category) {
             return res.status(400).json({
                 success: false,
@@ -28,7 +28,54 @@ export const createSecurityEvent = async (req, res) => {
             });
         }
 
-        // Create event using authenticated user's ID
+        // 2. Data access event validation
+        const dataAccessEvents = [
+            "FILE_ACCESS",
+            "FILE_DOWNLOAD",
+            "FILE_UPLOAD"
+        ];
+
+        if (dataAccessEvents.includes(eventType)) {
+            if (
+                !resource ||
+                !resourceDetails?.resourceType ||
+                !resourceDetails?.accessMode
+            ) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Data access events require resource, resourceType and accessMode"
+                });
+            }
+
+            const expectedModes = {
+                FILE_ACCESS: ["READ", "WRITE"],
+                FILE_DOWNLOAD: ["DOWNLOAD"],
+                FILE_UPLOAD: ["UPLOAD"]
+            };
+
+            if (!expectedModes[eventType].includes(resourceDetails.accessMode)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Access mode does not match event type"
+                });
+            }
+        }
+
+        // 3. Network activity validation
+        if (eventType === "NETWORK_ACTIVITY") {
+            if (
+                !networkDetails?.direction ||
+                !networkDetails?.protocol ||
+                !networkDetails?.connectionStatus
+            ) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Network events require direction, protocol and connection status"
+                });
+            }
+        }
+
+        // 4. Create event
         const securityEvent = new SecurityEvent({
             userId: req.user._id,
             eventType,
@@ -48,6 +95,7 @@ export const createSecurityEvent = async (req, res) => {
             metadata
         });
 
+        // 5. Save to database
         await securityEvent.save();
 
         return res.status(201).json({
@@ -57,7 +105,6 @@ export const createSecurityEvent = async (req, res) => {
         });
 
     } catch (error) {
-
         if (error.name === "ValidationError") {
             return res.status(400).json({
                 success: false,
