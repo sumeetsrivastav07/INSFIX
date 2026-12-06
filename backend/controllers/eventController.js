@@ -1,4 +1,5 @@
 import SecurityEvent from "../models/SecurityEvent.js";
+import User from "../models/User.js";
 
 export const createSecurityEvent = async (req, res) => {
     try {
@@ -74,10 +75,43 @@ export const createSecurityEvent = async (req, res) => {
                 });
             }
         }
+        if (
+            req.user.role === "admin" &&
+            source === "SIMULATOR" &&
+            !req.body.userId
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "User ID is required for simulated events"
+            });
+        }
+        if (req.user.role === "admin" && source === "SIMULATOR") {
+            if (!req.body.userId) {
+                return res.status(400).json({
+                    success: false,
+                    message: "User ID is required for simulated events"
+                });
+            }
 
+            const targetUser = await User.findOne({
+                _id: req.body.userId,
+                isActive: true,
+                role: "user"
+            });
+
+            if (!targetUser) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Target user not found or inactive"
+                });
+            }
+        }
         // 4. Create event
         const securityEvent = new SecurityEvent({
-            userId: req.user._id,
+            userId:
+                req.user.role === "admin" && source === "SIMULATOR"
+                    ? req.body.userId
+                    : req.user._id,
             eventType,
             category,
             timestamp,
