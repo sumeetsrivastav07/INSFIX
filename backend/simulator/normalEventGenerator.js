@@ -1,5 +1,5 @@
-import normalUsers from "./data/normalUsers.js";
 import "dotenv/config";
+import normalUsers from "./data/normalUsers.js";
 
 const API_URL =
     process.env.SIMULATOR_API_URL || "http://localhost:5000/api/events";
@@ -31,6 +31,7 @@ const createEvent = async (user, eventData) => {
         location: user.location,
         source: "SIMULATOR",
         status: "SUCCESS",
+        severity: "LOW",
         ...eventData
     };
 
@@ -52,7 +53,7 @@ const createEvent = async (user, eventData) => {
     }
 
     console.log(
-        `Created: ${payload.eventType} | User: ${user.name}`
+        `Created: ${payload.eventType} | Severity: ${payload.severity} | User: ${user.name}`
     );
 };
 

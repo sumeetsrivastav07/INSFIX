@@ -6,6 +6,7 @@ export const createSecurityEvent = async (req, res) => {
         const {
             eventType,
             category,
+            severity,
             timestamp,
             ipAddress,
             deviceId,
@@ -114,6 +115,10 @@ export const createSecurityEvent = async (req, res) => {
                     : req.user._id,
             eventType,
             category,
+            severity:
+                req.user.role === "admin" && source === "SIMULATOR"
+                    ? severity || "LOW"
+                    : "LOW",
             timestamp,
             ipAddress,
             deviceId,
@@ -154,6 +159,91 @@ export const createSecurityEvent = async (req, res) => {
         return res.status(500).json({
             success: false,
             message: "Internal server error"
+        });
+    }
+};
+
+export const getSecurityEvents = async (req, res) => {
+    try {
+        const {
+            eventType,
+            category,
+            severity,
+            status,
+            page = 1,
+            limit = 20
+        } = req.query;
+
+        const filters = {};
+
+        if (eventType) filters.eventType = eventType;
+        if (category) filters.category = category;
+        if (severity) filters.severity = severity;
+        if (status) filters.status = status;
+
+        const currentPage = Math.max(1, Number(page));
+        const pageSize = Math.min(100, Math.max(1, Number(limit)));
+
+        const [events, totalEvents] = await Promise.all([
+            SecurityEvent.find(filters)
+                .populate("userId", "name email role")
+                .sort({ timestamp: -1 })
+                .skip((currentPage - 1) * pageSize)
+                .limit(pageSize)
+                .lean(),
+
+            SecurityEvent.countDocuments(filters)
+        ]);
+        const normalizedEvents = events.map((event) => {
+            let severity = event.severity;
+
+            if (!severity) {
+                if (event.eventType === "FAILED_LOGIN") {
+                    severity = "MEDIUM";
+                } else if (
+                    event.resourceDetails?.sensitivity === "RESTRICTED"
+                ) {
+                    severity = "HIGH";
+                } else if (
+                    event.eventType === "NETWORK_ACTIVITY" &&
+                    event.bytesTransferred >= 100_000_000
+                ) {
+                    severity = "CRITICAL";
+                } else if (
+                    event.action?.toLowerCase().includes("unusual login")
+                ) {
+                    severity = "HIGH";
+                } else if (
+                    event.action?.toLowerCase().includes("new device")
+                ) {
+                    severity = "MEDIUM";
+                } else {
+                    severity = "LOW";
+                }
+            }
+
+            return {
+                ...event,
+                severity
+            };
+        });
+        return res.status(200).json({
+            success: true,
+            data: normalizedEvents,
+            pagination: {
+                currentPage,
+                pageSize,
+                totalEvents,
+                totalPages: Math.ceil(totalEvents / pageSize)
+            }
+        });
+
+    } catch (error) {
+        console.error("Fetch Security Events Error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to fetch security events"
         });
     }
 };

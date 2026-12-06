@@ -57,6 +57,12 @@ const securityEventSchema = new mongoose.Schema(
                 message: "Event category does not match event type"
             }
         },
+        severity: {
+            type: String,
+            enum: ["LOW", "MEDIUM", "HIGH", "CRITICAL"],
+            default: "LOW",
+            index: true
+        },
         timestamp: {
             type: Date,
             default: Date.now,
@@ -192,6 +198,7 @@ const securityEventSchema = new mongoose.Schema(
             type: mongoose.Schema.Types.Mixed,
             default: {}
         }
+
     },
     {
         timestamps: true

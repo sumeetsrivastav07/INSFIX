@@ -46,7 +46,9 @@ const createEvent = async (eventData, label) => {
         );
     }
 
-    console.log(`Created: ${label} | User: ${user.name}`);
+    console.log(
+        `Created: ${label} | Severity: ${payload.severity} | User: ${user.name}`
+    );
 };
 
 // 1. Brute-force simulation
@@ -58,6 +60,7 @@ const generateBruteForce = async () => {
             {
                 eventType: "FAILED_LOGIN",
                 category: "AUTHENTICATION",
+                severity: "MEDIUM",
                 timestamp: new Date(startTime.getTime() + i * 60 * 1000),
                 status: "FAILURE",
                 action: "Failed login attempt"
@@ -73,6 +76,7 @@ const generateUnusualLogin = async () => {
         {
             eventType: "LOGIN",
             category: "AUTHENTICATION",
+            severity: "HIGH",
             timestamp: getTodayAtHour(2, 15),
             status: "SUCCESS",
             action: "Login during unusual hours"
@@ -87,6 +91,7 @@ const generateNewDeviceLogin = async () => {
         {
             eventType: "LOGIN",
             category: "AUTHENTICATION",
+            severity: "MEDIUM",
             timestamp: getTodayAtHour(2, 20),
             deviceId: "UNKNOWN-DEVICE-999",
             userAgent: "Unknown Browser / Unknown OS",
@@ -103,6 +108,7 @@ const generateAbnormalFileAccess = async () => {
         {
             eventType: "FILE_ACCESS",
             category: "DATA_ACCESS",
+            severity: "HIGH",
             timestamp: getTodayAtHour(2, 30),
             action: "Accessed restricted financial records",
             resource: "restricted_financial_records.db",
@@ -122,6 +128,7 @@ const generateLargeDataTransfer = async () => {
         {
             eventType: "NETWORK_ACTIVITY",
             category: "NETWORK",
+            severity: "CRITICAL",
             timestamp: getTodayAtHour(2, 45),
             action: "Unusually large outbound data transfer",
             bytesTransferred: 500_000_000,
