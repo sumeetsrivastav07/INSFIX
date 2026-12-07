@@ -1,25 +1,5 @@
 import { createDetectionResult } from "./common.js";
 
-const createDetectionResult = ({
-    ruleId,
-    ruleName,
-    triggered,
-    severity,
-    userId,
-    eventIds,
-    description,
-    evidence
-}) => ({
-    ruleId,
-    ruleName,
-    triggered,
-    severity: triggered ? severity : "LOW",
-    userId: userId?.toString() ?? null,
-    eventIds: eventIds.map(id => id?.toString()),
-    description,
-    evidence,
-    detectedAt: new Date()
-});
 
 
 const getHourInTimezone = (timestamp, timezone) => {
