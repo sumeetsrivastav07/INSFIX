@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getSecurityEvents } from "../services/eventService";
 
+import InvestigationPanel from "../components/common/InvestigationPanel";
 const Dashboard = () => {
     const [events, setEvents] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -268,7 +269,12 @@ const Dashboard = () => {
                                         </td>
 
                                         <td className="p-4">
-                                            <span className={`rounded-full px-3 py-1 text-xs font-semibold ${severityStyles[event.severity] || severityStyles.LOW}`}>
+                                            <span
+                                                className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                                                    severityStyles[event.severity] ||
+                                                    severityStyles.LOW
+                                                }`}
+                                            >
                                                 {event.severity || "LOW"}
                                             </span>
                                         </td>
@@ -448,6 +454,11 @@ const Dashboard = () => {
                             Next
                         </button>
                     </div>
+                </div>
+
+                {/* Security Alerts and Incident Investigations */}
+                <div className="mt-10">
+                    <InvestigationPanel />
                 </div>
 
             </div>
