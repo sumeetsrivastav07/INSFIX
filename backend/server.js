@@ -8,6 +8,7 @@ import authRoutes from "./routes/authRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import cors from "cors";
 import eventRoutes from "./routes/eventRoutes.js";
+import incidentRoutes from "./routes/incidentRoutes.js";
 
 const app = express();
 
@@ -20,6 +21,7 @@ app.use(express.json());
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/events", eventRoutes);
+app.use("/api/investigations", incidentRoutes);
 
 const PORT = process.env.PORT || 5000;
 
