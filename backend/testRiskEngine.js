@@ -97,4 +97,63 @@ try {
 }
 
 
+// TEST 5: Duplicate rule aggregation
+
+const duplicateResult = assessRisk([
+    {
+        ruleId: "OFF_HOURS_LOGIN",
+        triggered: true,
+        severity: "HIGH",
+        userId: "USER_001",
+        eventIds: ["EVENT_001"]
+    },
+    {
+        ruleId: "OFF_HOURS_LOGIN",
+        triggered: true,
+        severity: "HIGH",
+        userId: "USER_001",
+        eventIds: ["EVENT_002"]
+    },
+    {
+        ruleId: "OFF_HOURS_LOGIN",
+        triggered: true,
+        severity: "HIGH",
+        userId: "USER_001",
+        eventIds: ["EVENT_003"]
+    }
+]);
+
+console.log("\nTEST 5: Duplicate Rule Aggregation");
+
+console.log(
+    "Unique Rules:",
+    duplicateResult.totalTriggeredRules
+);
+
+console.log(
+    "Detection Occurrences:",
+    duplicateResult.totalDetectionOccurrences
+);
+
+console.log(
+    "Associated Events:",
+    duplicateResult.eventIds.length
+);
+
+
+// TEST 6: Explainability
+
+console.log("\nTEST 6: Explainable Risk Assessment");
+
+console.log(
+    "Explanations:",
+    duplicateResult.explanations.length
+);
+
+console.log(
+    "Recommendations:",
+    duplicateResult.recommendations
+);
+
+
 console.log("\n========== TESTS COMPLETED ==========\n");

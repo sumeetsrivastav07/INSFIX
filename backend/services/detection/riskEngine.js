@@ -6,16 +6,14 @@ const RISK_LEVELS = {
 };
 
 
-// Base score depends on the severity of the strongest signal.
 const SEVERITY_SCORES = {
-    LOW: 20,
-    MEDIUM: 45,
-    HIGH: 65,
-    CRITICAL: 85
+    LOW: 15,
+    MEDIUM: 35,
+    HIGH: 60,
+    CRITICAL: 80
 };
 
 
-// Map detection rules to their threat categories.
 const RULE_CATEGORIES = {
     OFF_HOURS_LOGIN: "AUTHENTICATION",
     UNUSUAL_EVENT_FREQUENCY: "BEHAVIORAL",
@@ -33,8 +31,8 @@ const RULE_CATEGORIES = {
 
 const ACTION_RECOMMENDATIONS = {
     BRUTE_FORCE_LOGIN: [
-        "Temporarily restrict repeated authentication attempts.",
-        "Review authentication logs for the affected account."
+        "Review repeated authentication failures.",
+        "Temporarily restrict suspicious authentication attempts."
     ],
 
     NEW_DEVICE_LOGIN: [
@@ -44,36 +42,36 @@ const ACTION_RECOMMENDATIONS = {
 
     FAILED_ATTEMPTS_THEN_LOGIN: [
         "Verify the successful login with the account owner.",
-        "Review the account for unauthorized access."
+        "Investigate possible account compromise."
     ],
 
     OFF_HOURS_LOGIN: [
         "Verify whether the login was expected.",
-        "Review the session and associated activity."
+        "Review the associated session."
     ],
 
     UNUSUAL_LOCATION: [
         "Verify the user's login location.",
-        "Review recent authentication activity."
+        "Investigate possible unauthorized access."
     ],
 
     IMPOSSIBLE_TRAVEL: [
         "Investigate both login sessions.",
-        "Verify whether a VPN or proxy explains the location change."
+        "Check whether a VPN or proxy explains the location change."
     ],
 
     RESTRICTED_RESOURCE_ACCESS: [
-        "Review the user's authorization for the resource.",
+        "Review the user's resource authorization.",
         "Audit related data access activity."
     ],
 
     ABNORMAL_DATA_ACCESS_VOLUME: [
-        "Investigate the unusually high access volume.",
-        "Review the accessed files and resources."
+        "Investigate unusually high data access volume.",
+        "Review the accessed resources."
     ],
 
     LARGE_OUTBOUND_TRANSFER: [
-        "Investigate the destination and transferred data.",
+        "Investigate the outbound destination.",
         "Verify whether the transfer was authorized."
     ],
 
@@ -100,7 +98,41 @@ const getRiskLevel = score => {
 };
 
 
+// Combine multiple occurrences of the same detection rule.
+const groupDetectionsByRule = detections => {
+
+    const grouped = new Map();
+
+    for (const detection of detections) {
+
+        const existing = grouped.get(detection.ruleId);
+
+        if (!existing) {
+            grouped.set(detection.ruleId, {
+                ...detection,
+                eventIds: [...new Set(detection.eventIds ?? [])],
+                occurrences: 1
+            });
+
+            continue;
+        }
+
+        existing.occurrences += 1;
+
+        existing.eventIds = [
+            ...new Set([
+                ...existing.eventIds,
+                ...(detection.eventIds ?? [])
+            ])
+        ];
+    }
+
+    return [...grouped.values()];
+};
+
+
 const getThreatCategories = detections => {
+
     return [
         ...new Set(
             detections
@@ -114,6 +146,7 @@ const getThreatCategories = detections => {
 
 
 const getRecommendations = detections => {
+
     const recommendations = detections.flatMap(
         detection =>
             ACTION_RECOMMENDATIONS[detection.ruleId] ?? [
@@ -132,49 +165,52 @@ const calculateRiskScore = detections => {
             score: 0,
             breakdown: {
                 strongestSignal: 0,
-                additionalRuleSignals: 0,
-                categoryDiversityBonus: 0
+                additionalSignals: 0,
+                categoryDiversity: 0
             }
         };
     }
 
     const severityValues = detections.map(
         detection =>
-            SEVERITY_SCORES[detection.severity] ?? 0
+            SEVERITY_SCORES[detection.severity]
     );
 
     const strongestSignal = Math.max(...severityValues);
 
-    const additionalRuleSignals =
-        Math.max(0, detections.length - 1) * 10;
+    // Additional unique rules contribute limited points.
+    const additionalSignals = Math.min(
+        Math.max(0, detections.length - 1) * 5,
+        10
+    );
 
     const categories = getThreatCategories(detections);
 
-    const categoryDiversityBonus =
-        Math.max(0, categories.length - 1) * 10;
-
-    const score = Math.min(
-        100,
-        strongestSignal +
-        additionalRuleSignals +
-        categoryDiversityBonus
+    // Additional threat categories contribute limited points.
+    const categoryDiversity = Math.min(
+        Math.max(0, categories.length - 1) * 5,
+        10
     );
+
+    const rawScore =
+        strongestSignal +
+        additionalSignals +
+        categoryDiversity;
+
+    const score = Math.min(100, rawScore);
 
     return {
         score,
         breakdown: {
             strongestSignal,
-            additionalRuleSignals,
-            categoryDiversityBonus
+            additionalSignals,
+            categoryDiversity
         }
     };
 };
 
 
-export const assessRisk = (
-    detections,
-    options = {}
-) => {
+export const assessRisk = (detections) => {
 
     if (!Array.isArray(detections)) {
         throw new Error("Detection results must be an array");
@@ -210,38 +246,46 @@ export const assessRisk = (
         );
     }
 
+    // Prevent repeated instances of the same rule
+    // from artificially inflating the risk score.
+    const uniqueDetections =
+        groupDetectionsByRule(triggeredDetections);
+
     const {
         score,
         breakdown
-    } = calculateRiskScore(triggeredDetections);
+    } = calculateRiskScore(uniqueDetections);
 
     const riskLevel = getRiskLevel(score);
 
     const threatCategories =
-        getThreatCategories(triggeredDetections);
+        getThreatCategories(uniqueDetections);
 
     const recommendations =
-        getRecommendations(triggeredDetections);
+        getRecommendations(uniqueDetections);
 
-    const explanations = triggeredDetections.map(
+    const explanations = uniqueDetections.map(
         detection => ({
             ruleId: detection.ruleId,
             ruleName: detection.ruleName,
             severity: detection.severity,
             description: detection.description,
-            evidence: detection.evidence
+            evidence: detection.evidence,
+            occurrences: detection.occurrences,
+            contributingEvents: detection.eventIds
         })
     );
 
     const eventIds = [
         ...new Set(
-            triggeredDetections.flatMap(
-                detection => detection.eventIds ?? []
+            uniqueDetections.flatMap(
+                detection => detection.eventIds
             )
         )
     ];
 
     return {
+
         userId: userIds[0] ?? null,
 
         riskScore: score,
@@ -250,7 +294,9 @@ export const assessRisk = (
 
         threatCategories,
 
-        totalTriggeredRules: triggeredDetections.length,
+        totalTriggeredRules: uniqueDetections.length,
+
+        totalDetectionOccurrences: triggeredDetections.length,
 
         explanations,
 
@@ -265,8 +311,9 @@ export const assessRisk = (
         assessmentStatus: "COMPLETED",
 
         metadata: {
-            scoringVersion: "1.0",
-            model: "RULE_BASED_MULTI_SIGNAL"
+            scoringVersion: "2.0",
+            model: "RULE_BASED_MULTI_SIGNAL",
+            uniqueRuleAggregation: true
         }
     };
 };
