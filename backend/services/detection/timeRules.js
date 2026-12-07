@@ -1,3 +1,5 @@
+import { createDetectionResult } from "./common.js";
+
 const createDetectionResult = ({
     ruleId,
     ruleName,
